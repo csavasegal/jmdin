@@ -1,0 +1,10 @@
+title: jmdin
+password: "dinner"        # change me; capitals and surrounding spaces are ignored
+url: https://csavasegal.github.io
+baseurl: /jmdin           # must match the GitHub repo name
+
+collections:
+  recipes:
+    output: false            # each recipe links to another site
+
+exclude: [recipe-template.md]

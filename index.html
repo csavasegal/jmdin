@@ -1,0 +1,122 @@
+---
+layout: default
+---
+<div class="home">
+  <div>
+    <div class="intro">
+      <h1>What do we want for dinner?</h1>
+      <p>Every recipe is dairy-free.</p>
+    </div>
+    <h2 class="label want-label">What sounds good?</h2>
+    <div class="tiles" id="want">
+      {% for w in site.data.wants %}<button type="button" aria-pressed="false" data-want="{{ w.name }}"><span class="art"><img src="{{ '/assets/eat/' | append: w.art | append: '.svg' | relative_url }}" alt=""></span>{{ w.label | default: w.name }}</button>{% endfor %}
+    </div>
+      <div id="cards">
+      {% assign names = site.data.groups | join: "|" | append: "|More ideas" | split: "|" %}
+      {% for g in names %}
+      {% if g == "More ideas" %}{% assign recipes = site.recipes | where_exp: "r", "r.group == nil" | sort: "title" %}{% else %}{% assign recipes = site.recipes | where: "group", g | sort: "order", "last" %}{% endif %}
+      {% if recipes.size > 0 %}
+      <section class="group">
+      <h2>{{ g }}</h2>
+      <ul class="cards">
+      {% for r in recipes %}
+      <li data-contains="{{ r["contains"] | jsonify | escape }}" data-kinds="{{ r.kinds | jsonify | escape }}" data-total="{{ r.total | default: 9999 }}" data-ingredients="{{ r.title | append: ' ; ' | append: r.short | downcase | escape }}">
+        <div class="pin"><a data-pin-do="embedPin" data-pin-terse="true" href="https://www.pinterest.com/pin/{{ r.pin }}/">See the photo on Pinterest</a></div>
+        <h3><a href="{{ r.source.url }}" target="_blank" rel="noopener">{{ r.title | escape }}</a></h3>
+        <p>{% if r.total %}{% assign h = r.total | divided_by: 60 %}{% assign min = r.total | modulo: 60 %}{% if h > 0 %}{{ h }} hr{% endif %}{% if min > 0 %} {{ min }} min{% endif %} · {% endif %}{{ r.source.name | escape }}&nbsp;↗</p>
+        <p><strong>Ingredients:</strong> {{ r.short | escape }}</p>
+      </li>
+      {% endfor %}
+      </ul>
+      </section>
+      {% endif %}
+      {% endfor %}
+    </div>
+    <p id="none" hidden>Nothing fits all of those. Try removing one.</p>
+  </div>
+  <aside aria-label="Filter recipes">
+    <h2 class="label">I also do not want</h2>
+    <div class="pills" id="pills">
+      {% for a in site.data.avoid %}<button type="button" aria-pressed="false" data-avoid="{{ a | escape }}">{{ a | escape }}</button>{% endfor %}
+    </div>
+    <form id="other">
+      <label for="other-input">Something else?</label>
+      <div class="row"><input id="other-input" placeholder="e.g. capers" autocomplete="off"><button>Add</button></div>
+    </form>
+    <p class="status"><span id="count" role="status"></span> <button type="button" id="clear" hidden>Clear all</button></p>
+  </aside>
+</div>
+
+<script>
+(function () {
+  var SAVE = "jmdin-avoid", avoid = [], other = [], want = [];
+  var pills = document.getElementById("pills"), cards = [].slice.call(document.querySelectorAll("#cards li"));
+  try { var s = JSON.parse(localStorage.getItem(SAVE)); avoid = s.avoid || []; other = s.other || []; want = s.want || []; } catch (e) {}
+  // Forget saved buttons that no longer exist.
+  avoid = avoid.filter(function (a) { return [].some.call(pills.children, function (b) { return b.dataset.avoid === a; }); });
+
+  want = want.filter(function (w) { return document.querySelector('[data-want="' + w + '"]'); });
+
+  // Whole-word match, singular or plural, so "egg" does not match "eggplant".
+  function mentions(text, term) {
+    var forms = [term, term + "s", term + "es"];
+    if (/s$/.test(term)) forms.push(term.slice(0, -1));
+    if (/es$/.test(term)) forms.push(term.slice(0, -2));
+    if (/ies$/.test(term)) forms.push(term.slice(0, -3) + "y");
+    if (/y$/.test(term)) forms.push(term.slice(0, -1) + "ies");
+    return forms.some(function (f) {
+      return new RegExp("(^|[^a-z])" + f.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "($|[^a-z])").test(text);
+    });
+  }
+
+  function update() {
+    var shown = 0;
+    cards.forEach(function (li) {
+      var contains = JSON.parse(li.dataset.contains);
+      // A recipe with no `contains` list is unknown, so hide it once anything is ticked.
+      var bad = (avoid.length && !contains) ||
+        avoid.some(function (a) { return contains.indexOf(a) > -1; }) ||
+        other.some(function (o) { return mentions(li.dataset.ingredients, o) || (contains || []).some(function (c) { return mentions(c.toLowerCase(), o); }); });
+      var mains = want.filter(function (w) { return w !== "quick"; });
+      var kinds = JSON.parse(li.dataset.kinds);
+      if (mains.length && !mains.some(function (m) { return kinds.indexOf(m) > -1; })) bad = true;
+      if (want.indexOf("quick") > -1 && +li.dataset.total > 30) bad = true;
+      li.hidden = !!bad;
+      if (!bad) shown++;
+    });
+    // Hide a section heading when none of its recipes fit.
+    [].forEach.call(document.querySelectorAll(".group"), function (s) { s.hidden = !s.querySelector("li:not([hidden])"); });
+    [].forEach.call(document.querySelectorAll("[data-want]"), function (b) { b.setAttribute("aria-pressed", want.indexOf(b.dataset.want) > -1); });
+    [].forEach.call(pills.querySelectorAll("[data-avoid]"), function (b) { b.setAttribute("aria-pressed", avoid.indexOf(b.dataset.avoid) > -1); });
+    [].forEach.call(pills.querySelectorAll("[data-other]"), function (b) { b.remove(); });
+    other.forEach(function (o) {
+      var b = document.createElement("button");
+      b.type = "button"; b.dataset.other = o; b.textContent = o; b.setAttribute("aria-pressed", "true");
+      pills.appendChild(b);
+    });
+    document.getElementById("count").textContent = shown + " of " + cards.length + " recipes";
+    document.getElementById("none").hidden = shown > 0;
+    document.getElementById("clear").hidden = !(avoid.length + other.length + want.length);
+    try { localStorage.setItem(SAVE, JSON.stringify({ avoid: avoid, other: other, want: want })); } catch (e) {}
+  }
+  function toggle(list, v) { var i = list.indexOf(v); if (i > -1) list.splice(i, 1); else list.push(v); }
+
+  document.getElementById("want").addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (b) { toggle(want, b.dataset.want); update(); }
+  });
+  pills.addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.other) toggle(other, b.dataset.other); else toggle(avoid, b.dataset.avoid);
+    update();
+  });
+  document.getElementById("other").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var i = document.getElementById("other-input"), v = i.value.trim().toLowerCase();
+    if (v && other.indexOf(v) < 0) other.push(v);
+    i.value = ""; update();
+  });
+  document.getElementById("clear").addEventListener("click", function () { avoid = []; other = []; want = []; update(); });
+  update();
+})();
+</script>
+<script async defer src="https://assets.pinterest.com/js/pinit.js"></script>

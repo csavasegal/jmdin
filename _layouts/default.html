@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>{% if page.title %}{{ page.title | escape }} · {% endif %}{{ site.title | escape }}</title>
+  <link rel="stylesheet" href="{{ '/assets/style.css' | relative_url }}">
+  <script>
+    // Light privacy only: the password is visible in the page source.
+    var PASSWORD = {{ site.password | jsonify }}.trim().toLowerCase();
+    var KEY = "jmdin-password";
+    try {
+      if (localStorage.getItem(KEY) === PASSWORD) document.documentElement.classList.add("unlocked");
+    } catch (e) {}
+  </script>
+</head>
+<body>
+  <form id="gate">
+    <h1>{{ site.title | escape }}</h1>
+    <label for="password">Password</label>
+    <div class="row">
+      <input id="password" type="password" autocomplete="current-password" autofocus>
+      <button>Enter</button>
+    </div>
+    <p id="gate-error" role="alert"></p>
+  </form>
+
+  <div id="site">
+    <header>
+      <a href="{{ '/' | relative_url }}">
+        <img src="{{ '/assets/us.svg' | relative_url }}" alt="" width="1440" height="1080">
+        <img class="feeding" src="{{ '/assets/feeding.svg' | relative_url }}" alt="" width="1850" height="1080">
+        {{ site.title | escape }}
+      </a>
+    </header>
+    <main>{{ content }}</main>
+    <footer>Always check labels for allergens. Brands differ, and recipes can change.</footer>
+  </div>
+
+  <script>
+    document.getElementById("gate").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var input = document.getElementById("password");
+      if (input.value.trim().toLowerCase() === PASSWORD) {
+        try { localStorage.setItem(KEY, PASSWORD); } catch (err) {}
+        document.documentElement.classList.add("unlocked");
+      } else {
+        document.getElementById("gate-error").textContent = "That's not it. Try again.";
+        input.select();
+      }
+    });
+  </script>
+</body>
+</html>

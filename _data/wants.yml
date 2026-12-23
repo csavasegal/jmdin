@@ -1,0 +1,48 @@
+# The picture buttons at the top. `name` must match a recipe kind; `art` is the drawing in assets/eat/.
+- name: Chicken
+  art: chicken
+- name: Lamb
+  art: lamb
+- name: Beef
+  art: beef
+- name: Turkey
+  art: turkey
+- name: Pork
+  art: pork
+- name: Salmon
+  art: salmon
+- name: Seafood
+  art: seafood
+- name: Rice
+  art: rice
+- name: Sushi
+  art: sushi
+- name: Pasta
+  art: pasta
+- name: Pizza
+  art: pizza
+- name: Burgers and sandwiches
+  art: burgers
+- name: Potatoes
+  art: potatoes
+- name: Comfort food
+  art: comfort
+- name: Eggs and omelets
+  art: eggs
+- name: Breakfast and brunch
+  art: breakfast
+- name: Thai
+  art: thai
+- name: Mediterranean
+  art: mediterranean
+- name: Romanian
+  art: romanian
+- name: Israeli and Jewish
+  art: jewish
+- name: Dessert
+  art: dessert
+- name: Baking
+  art: baking
+- name: quick
+  label: 30 min or less
+  art: quick
